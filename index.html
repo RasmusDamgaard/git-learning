@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learn Git - Interactive Tutorial</title>
+<style>
+/* ── Reset & Variables ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d1117; --bg2: #161b22; --bg3: #21262d; --bg4: #30363d;
+  --fg: #e6edf3; --fg2: #8b949e; --fg3: #484f58;
+  --accent: #58a6ff; --green: #3fb950; --red: #f85149;
+  --orange: #d29922; --purple: #bc8cff; --cyan: #39d353;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  --radius: 8px; --transition: 0.3s ease;
+}
+
+[data-theme="light"] {
+  --bg: #ffffff; --bg2: #f6f8fa; --bg3: #e1e4e8; --bg4: #d0d7de;
+  --fg: #1f2328; --fg2: #656d76; --fg3: #8b949e;
+  --accent: #0969da; --green: #1a7f37; --red: #cf222e;
+  --orange: #9a6700; --purple: #8250df; --cyan: #0969da;
+}
+
+html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--fg); }
+
+/* ── Header ─────────────────────────────────────────────── */
+.header {
+  display: flex; align-items: center; gap: 16px; padding: 12px 24px;
+  background: var(--bg2); border-bottom: 1px solid var(--bg4);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.logo svg { width: 28px; height: 28px; }
+.progress-wrap { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.progress-bar { flex: 1; height: 8px; background: var(--bg4); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width var(--transition); }
+.progress-text { font-size: 13px; color: var(--fg2); white-space: nowrap; }
+.header-btns { display: flex; gap: 8px; }
+.header-btns button {
+  background: var(--bg3); border: 1px solid var(--bg4); color: var(--fg);
+  padding: 6px 12px; border-radius: var(--radius); cursor: pointer; font-size: 13px;
+  transition: background var(--transition);
+}
+.header-btns button:hover { background: var(--bg4); }
+
+/* ── Main Layout ────────────────────────────────────────── */
+.main { display: flex; height: calc(100vh - 53px); overflow: hidden; }
+
+.sidebar {
+  width: 340px; min-width: 280px; background: var(--bg2);
+  border-right: 1px solid var(--bg4); display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-content { flex: 1; overflow-y: auto; padding: 20px; }
+.sidebar-nav {
+  display: flex; gap: 8px; padding: 16px 20px; border-top: 1px solid var(--bg4);
+}
+.sidebar-nav button {
+  flex: 1; padding: 10px; border-radius: var(--radius); border: 1px solid var(--bg4);
+  background: var(--bg3); color: var(--fg); cursor: pointer; font-size: 14px;
+  font-weight: 600; transition: all var(--transition);
+}
+.sidebar-nav button:hover:not(:disabled) { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sidebar-nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.visual-panel {
+  height: 45%; min-height: 200px; border-bottom: 1px solid var(--bg4);
+  padding: 16px; overflow: auto; background: var(--bg);
+}
+.terminal-panel { flex: 1; display: flex; flex-direction: column; background: #0a0e14; min-height: 0; }
+
+/* ── Lesson Content ─────────────────────────────────────── */
+.lesson-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; color: var(--accent); }
+.lesson-text { font-size: 14px; line-height: 1.7; color: var(--fg); margin-bottom: 16px; }
+.lesson-text p { margin-bottom: 10px; }
+.lesson-text code { background: var(--bg3); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 13px; }
+.lesson-text ul, .lesson-text ol { padding-left: 20px; margin-bottom: 10px; }
+.lesson-text li { margin-bottom: 4px; }
+
+.task-box {
+  background: var(--bg); border: 1px solid var(--accent); border-left: 4px solid var(--accent);
+  border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+}
+.task-box .task-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 6px; font-weight: 700; }
+.task-box .task-desc { font-size: 14px; line-height: 1.5; }
+.task-box.completed { border-color: var(--green); opacity: 0.6; }
+.task-box.completed .task-label { color: var(--green); }
+.task-box.completed .task-label::after { content: ' ✓'; }
+
+.hint-btn {
+  background: none; border: 1px dashed var(--orange); color: var(--orange);
+  padding: 6px 14px; border-radius: var(--radius); cursor: pointer; font-size: 13px;
+  margin-bottom: 12px;
+}
+.hint-btn:hover { background: rgba(210,153,34,0.1); }
+.hint-text { font-size: 13px; color: var(--orange); background: rgba(210,153,34,0.08); padding: 10px; border-radius: var(--radius); margin-bottom: 12px; display: none; }
+.hint-text.show { display: block; }
+
+.quiz-box { background: var(--bg); border: 1px solid var(--purple); border-radius: var(--radius); padding: 16px; margin-top: 16px; }
+.quiz-box .quiz-q { font-weight: 600; margin-bottom: 10px; font-size: 14px; }
+.quiz-box label {
+  display: block; padding: 8px 12px; margin: 4px 0; border-radius: var(--radius);
+  cursor: pointer; font-size: 13px; border: 1px solid var(--bg4); transition: all var(--transition);
+}
+.quiz-box label:hover { background: var(--bg3); }
+.quiz-box label.correct { background: rgba(63,185,80,0.15); border-color: var(--green); }
+.quiz-box label.wrong { background: rgba(248,81,73,0.15); border-color: var(--red); }
+.quiz-box input[type="radio"] { margin-right: 8px; }
+
+/* ── Three-Area Visualization ───────────────────────────── */
+.visual-container { display: flex; gap: 16px; height: 100%; }
+.visual-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.area-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700;
+  padding: 8px 12px; border-radius: var(--radius) var(--radius) 0 0; text-align: center;
+}
+.area-working .area-label { background: rgba(248,81,73,0.15); color: var(--red); }
+.area-staging .area-label { background: rgba(210,153,34,0.15); color: var(--orange); }
+.area-repo .area-label { background: rgba(63,185,80,0.15); color: var(--green); }
+.area-content {
+  flex: 1; border: 1px solid var(--bg4); border-top: none; border-radius: 0 0 var(--radius) var(--radius);
+  padding: 8px; overflow-y: auto; background: var(--bg2); display: flex; flex-direction: column; gap: 6px;
+}
+.file-card {
+  padding: 8px 10px; border-radius: 6px; font-family: var(--mono); font-size: 12px;
+  border: 1px solid var(--bg4); display: flex; align-items: center; gap: 8px;
+  animation: fadeSlideIn 0.3s ease;
+}
+@keyframes fadeSlideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+.file-card.untracked { background: rgba(139,148,158,0.1); border-color: var(--fg3); }
+.file-card.modified { background: rgba(248,81,73,0.1); border-color: var(--red); }
+.file-card.staged { background: rgba(210,153,34,0.1); border-color: var(--orange); }
+.file-card.committed { background: rgba(63,185,80,0.1); border-color: var(--green); }
+.file-card.conflicted { background: rgba(210,153,34,0.15); border-color: var(--orange); border-left: 3px solid var(--orange); }
+
+.sandbox-links { margin-top: 8px; }
+.sandbox-links a { color: var(--accent); text-decoration: underline; cursor: pointer; margin-right: 8px; font-size: 13px; }
+.sandbox-links a:hover { color: var(--purple); }
+
+.pr-mock { border: 1px solid var(--bg4); border-radius: 8px; margin: 12px 0; overflow: hidden; font-size: 13px; }
+.pr-mock-header { background: var(--bg3); padding: 12px 16px; border-bottom: 1px solid var(--bg4); }
+.pr-mock-title { font-size: 16px; font-weight: 700; color: var(--accent); }
+.pr-mock-meta { color: var(--fg2); font-size: 12px; margin-top: 4px; }
+.pr-mock-body { padding: 12px 16px; }
+.pr-mock-diff { background: var(--bg2); border: 1px solid var(--bg4); border-radius: 4px; padding: 8px; font-family: var(--mono); font-size: 12px; margin-top: 8px; }
+.file-card .file-icon { font-size: 14px; }
+.file-card .file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card .file-status { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7; }
+
+.commit-graph-area { flex: 1.5; min-width: 0; }
+.commit-graph-area .area-label { background: rgba(88,166,255,0.15); color: var(--accent); }
+.graph-container { flex: 1; border: 1px solid var(--bg4); border-top: none; border-radius: 0 0 var(--radius) var(--radius); overflow: auto; background: var(--bg2); }
+.graph-container svg { width: 100%; min-height: 100%; }
+
+.commit-node { cursor: default; }
+.commit-circle { transition: all var(--transition); }
+.commit-label { font-family: var(--mono); font-size: 11px; fill: var(--fg); }
+.commit-msg { font-family: var(--font); font-size: 11px; fill: var(--fg2); }
+.branch-tag {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+}
+.branch-tag rect { rx: 4; ry: 4; }
+
+/* ── Terminal ───────────────────────────────────────────── */
+.terminal-output {
+  flex: 1; overflow-y: auto; padding: 12px 16px; font-family: var(--mono);
+  font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: #c9d1d9;
+  min-height: 0;
+}
+.terminal-output .cmd-line { color: #58a6ff; }
+.terminal-output .cmd-line .prompt-path { color: #3fb950; }
+.terminal-output .cmd-line .prompt-branch { color: #d29922; }
+.terminal-output .out-success { color: #3fb950; }
+.terminal-output .out-error { color: #f85149; }
+.terminal-output .out-info { color: #8b949e; }
+.terminal-output .out-highlight { color: #d29922; }
+.terminal-output .out-green { color: #3fb950; }
+.terminal-output .out-red { color: #f85149; }
+
+.terminal-input-wrap {
+  display: flex; align-items: center; padding: 8px 16px; border-top: 1px solid #21262d;
+  background: #0d1117; font-family: var(--mono); font-size: 13px;
+}
+.terminal-prompt { color: #3fb950; white-space: nowrap; margin-right: 4px; }
+.terminal-prompt .prompt-branch { color: #d29922; }
+.terminal-input {
+  flex: 1; background: none; border: none; color: #e6edf3; font-family: var(--mono);
+  font-size: 13px; outline: none; caret-color: #58a6ff;
+}
+.autocomplete-popup {
+  position: absolute; background: #1c2128; border: 1px solid #30363d; border-radius: 6px;
+  padding: 4px; font-family: var(--mono); font-size: 12px; z-index: 50; display: none;
+}
+.autocomplete-popup div { padding: 4px 10px; cursor: pointer; border-radius: 4px; color: #c9d1d9; }
+.autocomplete-popup div:hover, .autocomplete-popup div.selected { background: #58a6ff; color: #fff; }
+
+/* ── Sandbox Banner ─────────────────────────────────────── */
+.sandbox-banner {
+  background: linear-gradient(135deg, rgba(88,166,255,0.1), rgba(188,140,255,0.1));
+  border: 1px solid var(--accent); border-radius: var(--radius); padding: 20px;
+  text-align: center; margin-bottom: 16px;
+}
+.sandbox-banner h2 { color: var(--accent); margin-bottom: 8px; }
+
+/* ── Celebration ────────────────────────────────────────── */
+.celebration { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 200;
+  background: var(--bg2); border: 2px solid var(--green); border-radius: 16px; padding: 40px;
+  text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5); animation: popIn 0.4s ease; display: none;
+}
+@keyframes popIn { from { opacity: 0; transform: translate(-50%,-50%) scale(0.8); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+.celebration h2 { font-size: 24px; color: var(--green); margin-bottom: 8px; }
+.celebration p { color: var(--fg2); margin-bottom: 16px; }
+.celebration button {
+  background: var(--green); color: #fff; border: none; padding: 10px 24px;
+  border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 600;
+}
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .main { flex-direction: column; }
+  .sidebar { width: 100%; max-height: 40vh; border-right: none; border-bottom: 1px solid var(--bg4); }
+  .visual-panel { height: 250px; }
+}
+@media (max-width: 600px) {
+  .visual-container { flex-direction: column; gap: 8px; }
+  .header { padding: 8px 12px; gap: 8px; }
+  .logo span { display: none; }
+}
+
+/* ── Scrollbar ──────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--fg3); }
+</style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────── -->
+<header class="header">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6"/><circle cx="18" cy="6" r="2"/><path d="M12 12l5-5"/></svg>
+    <span>Learn Git</span>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <span class="progress-text" id="progressText">0 / 13</span>
+  </div>
+  <div class="header-btns">
+    <button id="themeToggle" title="Toggle theme">Light</button>
+    <button id="resetBtn" title="Reset all progress">Reset</button>
+  </div>
+</header>
+
+<!-- ── Main Layout ─────────────────────────────────────── -->
+<div class="main">
+  <aside class="sidebar">
+    <div class="sidebar-content" id="lessonPanel"></div>
+    <div class="sidebar-nav">
+      <button id="prevBtn" disabled>← Previous</button>
+      <button id="nextBtn">Next →</button>
+    </div>
+  </aside>
+
+  <div class="content-area">
+    <div class="visual-panel" id="visualPanel">
+      <div class="visual-container" id="visualContainer"></div>
+    </div>
+    <div class="terminal-panel">
+      <div class="terminal-output" id="termOutput"></div>
+      <div class="terminal-input-wrap">
+        <span class="terminal-prompt" id="termPrompt">PS C:\my-project (main)> </span>
+        <input type="text" class="terminal-input" id="termInput" autocomplete="off" spellcheck="false" autofocus>
+      </div>
+      <div class="autocomplete-popup" id="autocomplete"></div>
+    </div>
+  </div>
+</div>
+
+<div class="celebration" id="celebration">
+  <h2>Task Complete!</h2>
+  <p id="celebrationMsg"></p>
+  <button onclick="app.dismissCelebration()">Continue</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// 1. VirtualFS — In-memory file system
+// ════════════════════════════════════════════════════════════
+class VirtualFS {
+  constructor() { this.files = {}; this.cwd = '~/my-project'; }
+  reset() { this.files = {}; }
+  normPath(p) {
+    if (!p) return '';
+    p = p.replace(/\\/g, '/');
+    if (!p.startsWith('/') && !p.startsWith('~')) p = this.cwd + '/' + p;
+    return p.replace(/\/+/g, '/');
+  }
+  touch(name) { if (!this.files[name]) this.files[name] = ''; return true; }
+  writeFile(name, content) { this.files[name] = content; return true; }
+  appendFile(name, content) { this.files[name] = (this.files[name] || '') + content; return true; }
+  readFile(name) { return this.files[name] !== undefined ? this.files[name] : null; }
+  exists(name) { return this.files[name] !== undefined; }
+  deleteFile(name) { if (this.files[name] !== undefined) { delete this.files[name]; return true; } return false; }
+  listFiles() { return Object.keys(this.files).sort(); }
+  mkdir() { return true; } // simplified — flat FS
+}
+
+// ════════════════════════════════════════════════════════════
+// 2. GitSimulator — Virtual Git engine
+// ════════════════════════════════════════════════════════════
+class GitSimulator {
+  constructor(fs) {
+    this.fs = fs;
+    this.initialized = false;
+    this.config = { name: '', email: '' };
+    this.staging = {};       // filename -> content snapshot
+    this.commits = [];       // [{hash, message, files:{}, parent, branch, timestamp}]
+    this.branches = {};      // branchName -> commitIndex
+    this.HEAD = 'main';
+    this.remotes = {};       // name -> url
+    this.remoteBranches = {};// remote/branch -> commitIndex
+    this.trackedFiles = {};  // filename -> last committed content
+    this.ignoredPatterns = [];
+    this.hashCounter = 0;
+    this.mergeBase = {};
+    this.conflicting = false;
+    this.conflictFiles = {};
+    this.mergeBranchName = null;
+    this.mergeTheirIdx = null;
+  }
+
+  reset() {
+    this.initialized = false;
+    this.config = { name: '', email: '' };
+    this.staging = {};
+    this.commits = [];
+    this.branches = {};
+    this.HEAD = 'main';
+    this.remotes = {};
+    this.remoteBranches = {};
+    this.trackedFiles = {};
+    this.ignoredPatterns = [];
+    this.hashCounter = 0;
+    this.mergeBase = {};
+    this.conflicting = false;
+    this.conflictFiles = {};
+    this.mergeBranchName = null;
+    this.mergeTheirIdx = null;
+  }
+
+  makeHash() {
+    this.hashCounter++;
+    const base = 'a' + this.hashCounter.toString(16).padStart(6, '0');
+    return base + '0'.repeat(7 - base.length).slice(0, Math.max(0, 7 - base.length));
+  }
+
+  isIgnored(filename) {
+    return this.ignoredPatterns.some(p => {
+      if (p.endsWith('/')) return filename.startsWith(p);
+      if (p.startsWith('*.')) return filename.endsWith(p.slice(1));
+      if (p.includes('*')) { const re = new RegExp('^' + p.replace(/\*/g, '.*') + '$'); return re.test(filename); }
+      return filename === p;
+    });
+  }
+
+  updateIgnorePatterns() {
+    const content = this.fs.readFile('.gitignore');
+    if (content !== null) {
+      this.ignoredPatterns = content.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+    } else {
+      this.ignoredPatterns = [];
+    }
+  }
+
+  init() {
+    if (this.initialized) return { ok: false, msg: 'Reinitialized existing Git repository.' };
+    this.initialized = true;
+    this.branches['main'] = -1;
+    return { ok: true, msg: 'Initialized empty Git repository in ~/my-project/.git/' };
+  }
+
+  configSet(key, value) {
+    if (key === 'user.name') this.config.name = value;
+    else if (key === 'user.email') this.config.email = value;
+    else return { ok: false, msg: `error: unknown config key: ${key}` };
+    return { ok: true, msg: '' };
+  }
+
+  configGet(key) {
+    if (key === 'user.name') return { ok: true, msg: this.config.name || '' };
+    if (key === 'user.email') return { ok: true, msg: this.config.email || '' };
+    return { ok: false, msg: '' };
+  }
+
+  add(filename) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (filename === '.' || filename === '-A' || filename === '--all') {
+      const files = this.fs.listFiles();
+      let count = 0;
+      for (const f of files) {
+        if (f === '.gitignore' || !this.isIgnored(f)) {
+          this.staging[f] = this.fs.readFile(f);
+          count++;
+        }
+      }
+      this.updateIgnorePatterns();
+      return { ok: true, msg: '' };
+    }
+    if (!this.fs.exists(filename)) return { ok: false, msg: `fatal: pathspec '${filename}' did not match any files` };
+    if (this.isIgnored(filename)) return { ok: false, msg: `The following paths are ignored by one of your .gitignore files:\n${filename}\nUse -f if you really want to add them.` };
+    this.staging[filename] = this.fs.readFile(filename);
+    return { ok: true, msg: '' };
+  }
+
+  status() {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    this.updateIgnorePatterns();
+    const lines = [`On branch ${this.HEAD}`, ''];
+    if (this.conflicting) {
+      lines.push('You have unmerged paths.');
+      lines.push('  (fix conflicts and run "git commit")');
+      lines.push('');
+    }
+    const staged = [];
+    const unmerged = [];
+    const modified = [];
+    const untracked = [];
+
+    for (const [f, content] of Object.entries(this.staging)) {
+      if (this.trackedFiles[f] === undefined) staged.push(`\tnew file:   ${f}`);
+      else if (this.trackedFiles[f] !== content) staged.push(`\tmodified:   ${f}`);
+      else staged.push(`\tnew file:   ${f}`);
+    }
+
+    if (this.conflicting) {
+      for (const f of Object.keys(this.conflictFiles)) {
+        if (!this.staging[f]) unmerged.push(`\tboth modified:   ${f}`);
+      }
+    }
+
+    for (const f of this.fs.listFiles()) {
+      if (this.isIgnored(f)) continue;
+      if (this.conflicting && this.conflictFiles[f] && !this.staging[f]) continue;
+      if (this.staging[f] !== undefined) {
+        if (this.fs.readFile(f) !== this.staging[f]) modified.push(`\tmodified:   ${f}`);
+      } else if (this.trackedFiles[f] !== undefined) {
+        if (this.fs.readFile(f) !== this.trackedFiles[f]) modified.push(`\tmodified:   ${f}`);
+      } else {
+        untracked.push(`\t${f}`);
+      }
+    }
+
+    if (unmerged.length) {
+      lines.push('Unmerged paths:');
+      lines.push('  (use "git add <file>..." to mark resolution)');
+      lines.push(...unmerged.map(s => `<span class="out-red">${s}</span>`));
+      lines.push('');
+    }
+    if (staged.length) {
+      lines.push('Changes to be committed:');
+      lines.push('  (use "git restore --staged <file>..." to unstage)');
+      lines.push(...staged.map(s => `<span class="out-green">${s}</span>`));
+      lines.push('');
+    }
+    if (modified.length) {
+      lines.push('Changes not staged for commit:');
+      lines.push('  (use "git add <file>..." to update what will be committed)');
+      lines.push(...modified.map(s => `<span class="out-red">${s}</span>`));
+      lines.push('');
+    }
+    if (untracked.length) {
+      lines.push('Untracked files:');
+      lines.push('  (use "git add <file>..." to include in what will be committed)');
+      lines.push(...untracked.map(s => `<span class="out-red">${s}</span>`));
+      lines.push('');
+    }
+    if (!staged.length && !modified.length && !untracked.length && !unmerged.length) {
+      lines.push('nothing to commit, working tree clean');
+    }
+    return { ok: true, msg: lines.join('\n') };
+  }
+
+  findMergeBase(idx1, idx2) {
+    const ancestors = new Set();
+    let i = idx1;
+    while (i >= 0) { ancestors.add(i); i = this.commits[i].parent; }
+    let j = idx2;
+    while (j >= 0) { if (ancestors.has(j)) return j; j = this.commits[j].parent; }
+    return -1;
+  }
+
+  commit(message) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (!message) return { ok: false, msg: 'error: switch `m` requires a value' };
+
+    if (this.conflicting) {
+      if (Object.keys(this.staging).length === 0) {
+        return { ok: false, msg: 'error: Committing is not possible because you have unmerged files.\nPlease stage resolved files with git add.' };
+      }
+      for (const [f, content] of Object.entries(this.staging)) {
+        if (content && content.includes('<<<<<<<') && content.includes('>>>>>>>')) {
+          return { ok: false, msg: `error: resolve all merge conflicts in '${f}' before committing` };
+        }
+      }
+      for (const f of Object.keys(this.conflictFiles)) {
+        if (!this.staging[f]) {
+          return { ok: false, msg: `error: '${f}' has unresolved conflicts. Stage it with git add after resolving.` };
+        }
+      }
+      const hash = this.makeHash();
+      const files = { ...this.trackedFiles };
+      for (const [f, c] of Object.entries(this.staging)) { files[f] = c; }
+      const commit = {
+        hash, message, files: { ...files },
+        parent: this.branches[this.HEAD], parent2: this.mergeTheirIdx,
+        branch: this.HEAD, timestamp: Date.now()
+      };
+      this.commits.push(commit);
+      this.branches[this.HEAD] = this.commits.length - 1;
+      this.trackedFiles = { ...files };
+      const stagedCount = Object.keys(this.staging).length;
+      this.staging = {};
+      this.conflicting = false;
+      this.conflictFiles = {};
+      this.mergeBranchName = null;
+      this.mergeTheirIdx = null;
+      return { ok: true, msg: `[${this.HEAD} ${hash}] ${message}\n ${stagedCount} file(s) changed` };
+    }
+
+    if (Object.keys(this.staging).length === 0) return { ok: false, msg: 'nothing to commit, working tree clean' };
+    const hash = this.makeHash();
+    const parentIdx = this.branches[this.HEAD] !== undefined ? this.branches[this.HEAD] : -1;
+    const files = { ...this.trackedFiles };
+    for (const [f, c] of Object.entries(this.staging)) { files[f] = c; }
+    const commit = {
+      hash, message, files: { ...files }, parent: parentIdx, parent2: null,
+      branch: this.HEAD, timestamp: Date.now()
+    };
+    this.commits.push(commit);
+    const idx = this.commits.length - 1;
+    this.branches[this.HEAD] = idx;
+    this.trackedFiles = { ...files };
+    const stagedCount = Object.keys(this.staging).length;
+    this.staging = {};
+    return { ok: true, msg: `[${this.HEAD} ${hash}] ${message}\n ${stagedCount} file(s) changed` };
+  }
+
+  log(oneline = false) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (this.commits.length === 0) return { ok: false, msg: 'fatal: your current branch does not have any commits yet' };
+
+    const branchCommits = [];
+    let idx = this.branches[this.HEAD];
+    const visited = new Set();
+    while (idx >= 0 && !visited.has(idx)) {
+      visited.add(idx);
+      branchCommits.push(this.commits[idx]);
+      idx = this.commits[idx].parent;
+    }
+
+    if (oneline) {
+      return { ok: true, msg: branchCommits.map(c => {
+        const branchLabels = Object.entries(this.branches).filter(([,i]) => i === this.commits.indexOf(c)).map(([b]) => b);
+        const headMarker = branchLabels.length ? ` <span class="out-highlight">(${branchLabels.map(b => b === this.HEAD ? `HEAD -> ${b}` : b).join(', ')})</span>` : '';
+        return `<span class="out-highlight">${c.hash}</span>${headMarker} ${c.message}`;
+      }).join('\n') };
+    }
+
+    return { ok: true, msg: branchCommits.map(c => {
+      const ci = this.commits.indexOf(c);
+      const branchLabels = Object.entries(this.branches).filter(([,i]) => i === ci).map(([b]) => b);
+      const headMarker = branchLabels.length ? ` <span class="out-highlight">(${branchLabels.map(b => b === this.HEAD ? `HEAD -> ${b}` : b).join(', ')})</span>` : '';
+      return `<span class="out-highlight">commit ${c.hash}</span>${headMarker}\nAuthor: ${this.config.name || 'You'} &lt;${this.config.email || 'you@example.com'}&gt;\n\n    ${c.message}`;
+    }).join('\n\n') };
+  }
+
+  branch(name) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (!name) {
+      const lines = Object.keys(this.branches).sort().map(b =>
+        b === this.HEAD ? `<span class="out-green">* ${b}</span>` : `  ${b}`
+      );
+      return { ok: true, msg: lines.join('\n') };
+    }
+    if (this.branches[name] !== undefined) return { ok: false, msg: `fatal: a branch named '${name}' already exists` };
+    if (this.commits.length === 0) return { ok: false, msg: 'fatal: not a valid object name: \'main\'' };
+    this.branches[name] = this.branches[this.HEAD];
+    return { ok: true, msg: '' };
+  }
+
+  branchDelete(name) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (name === this.HEAD) return { ok: false, msg: `error: cannot delete branch '${name}' checked out` };
+    if (this.branches[name] === undefined) return { ok: false, msg: `error: branch '${name}' not found` };
+    delete this.branches[name];
+    return { ok: true, msg: `Deleted branch ${name}.` };
+  }
+
+  switch(name) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (this.branches[name] === undefined) return { ok: false, msg: `error: pathspec '${name}' did not match any branch known to git` };
+    if (name === this.HEAD) return { ok: true, msg: `Already on '${name}'` };
+    if (Object.keys(this.staging).length > 0) return { ok: false, msg: 'error: Your local changes would be overwritten. Please commit or stash them.' };
+    this.HEAD = name;
+    const ci = this.branches[name];
+    if (ci >= 0) {
+      this.trackedFiles = { ...this.commits[ci].files };
+      this.fs.files = {};
+      for (const [f, c] of Object.entries(this.trackedFiles)) { this.fs.writeFile(f, c); }
+    }
+    return { ok: true, msg: `Switched to branch '${name}'` };
+  }
+
+  checkout(name) { return this.switch(name); }
+
+  switchCreate(name) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    const br = this.branch(name);
+    if (!br.ok) return br;
+    return this.switch(name);
+  }
+
+  merge(branchName) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (this.branches[branchName] === undefined) return { ok: false, msg: `merge: ${branchName} - not something we can merge` };
+    if (branchName === this.HEAD) return { ok: false, msg: 'Already up to date.' };
+    const theirIdx = this.branches[branchName];
+    const ourIdx = this.branches[this.HEAD];
+    if (theirIdx < 0) return { ok: true, msg: 'Already up to date.' };
+
+    // Check if fast-forward is possible
+    let canFF = false;
+    let check = theirIdx;
+    const visited = new Set();
+    while (check >= 0 && !visited.has(check)) {
+      visited.add(check);
+      if (check === ourIdx) { canFF = true; break; }
+      check = this.commits[check].parent;
+    }
+
+    if (canFF) {
+      this.branches[this.HEAD] = theirIdx;
+      this.trackedFiles = { ...this.commits[theirIdx].files };
+      this.fs.files = {};
+      for (const [f, c] of Object.entries(this.trackedFiles)) this.fs.writeFile(f, c);
+      return { ok: true, msg: `Updating ${ourIdx >= 0 ? this.commits[ourIdx].hash : '(root)'}..${this.commits[theirIdx].hash}\nFast-forward` };
+    }
+
+    // Non-fast-forward merge — check for conflicts
+    const baseIdx = this.findMergeBase(ourIdx, theirIdx);
+    const baseFiles = baseIdx >= 0 ? this.commits[baseIdx].files : {};
+    const ourFiles = ourIdx >= 0 ? this.commits[ourIdx].files : {};
+    const theirFiles = this.commits[theirIdx].files;
+    const mergedFiles = { ...ourFiles };
+    const conflicts = {};
+
+    for (const [f, theirContent] of Object.entries(theirFiles)) {
+      const ourContent = ourFiles[f];
+      const baseContent = baseFiles[f];
+      if (ourContent === undefined) {
+        mergedFiles[f] = theirContent;
+      } else if (ourContent === theirContent) {
+        // Same — no conflict
+      } else {
+        if (ourContent === baseContent) {
+          mergedFiles[f] = theirContent; // only they changed
+        } else if (theirContent === baseContent) {
+          // only we changed — keep ours
+        } else {
+          conflicts[f] = { ours: ourContent, theirs: theirContent };
+        }
+      }
+    }
+
+    if (Object.keys(conflicts).length > 0) {
+      for (const [f, { ours, theirs }] of Object.entries(conflicts)) {
+        const marker = `<<<<<<< HEAD\n${ours}=======\n${theirs}>>>>>>> ${branchName}\n`;
+        this.fs.writeFile(f, marker);
+        mergedFiles[f] = marker;
+      }
+      this.conflicting = true;
+      this.conflictFiles = conflicts;
+      this.mergeBranchName = branchName;
+      this.mergeTheirIdx = theirIdx;
+      this.trackedFiles = { ...mergedFiles };
+      this.fs.files = {};
+      for (const [f, c] of Object.entries(mergedFiles)) this.fs.writeFile(f, c);
+      return {
+        ok: false,
+        msg: `Auto-merging ${Object.keys(conflicts).join(', ')}\nCONFLICT (content): Merge conflict in ${Object.keys(conflicts).join(', ')}\nAutomatic merge failed; fix conflicts and then commit the result.`,
+        conflict: true
+      };
+    }
+
+    // No conflicts — merge commit
+    const hash = this.makeHash();
+    const commit = {
+      hash, message: `Merge branch '${branchName}' into ${this.HEAD}`,
+      files: mergedFiles, parent: ourIdx, parent2: theirIdx,
+      branch: this.HEAD, timestamp: Date.now()
+    };
+    this.commits.push(commit);
+    this.branches[this.HEAD] = this.commits.length - 1;
+    this.trackedFiles = { ...mergedFiles };
+    this.fs.files = {};
+    for (const [f, c] of Object.entries(this.trackedFiles)) this.fs.writeFile(f, c);
+    this.staging = {};
+    return { ok: true, msg: `Merge made by the 'ort' strategy.\n merge commit: ${hash}` };
+  }
+
+  remoteAdd(name, url) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (this.remotes[name]) return { ok: false, msg: `error: remote ${name} already exists` };
+    this.remotes[name] = url;
+    return { ok: true, msg: '' };
+  }
+
+  remoteList() {
+    return { ok: true, msg: Object.entries(this.remotes).map(([n, u]) => `${n}\t${u} (fetch)\n${n}\t${u} (push)`).join('\n') || '' };
+  }
+
+  push(remote, branch) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (!this.remotes[remote]) return { ok: false, msg: `fatal: '${remote}' does not appear to be a git repository` };
+    const br = branch || this.HEAD;
+    if (this.branches[br] === undefined) return { ok: false, msg: `error: src refspec '${br}' does not match any` };
+    this.remoteBranches[`${remote}/${br}`] = this.branches[br];
+    return { ok: true, msg: `Enumerating objects: done.\nCounting objects: done.\nWriting objects: done.\nTo ${this.remotes[remote]}\n * [new branch]      ${br} -> ${br}` };
+  }
+
+  pull(remote) {
+    if (!this.initialized) return { ok: false, msg: 'fatal: not a git repository' };
+    if (!remote) remote = 'origin';
+    if (!this.remotes[remote]) return { ok: false, msg: `fatal: '${remote}' does not appear to be a git repository` };
+    return { ok: true, msg: `From ${this.remotes[remote]}\nAlready up to date.` };
+  }
+
+  getState() {
+    return {
+      initialized: this.initialized,
+      HEAD: this.HEAD,
+      branches: { ...this.branches },
+      commits: [...this.commits],
+      staging: { ...this.staging },
+      trackedFiles: { ...this.trackedFiles },
+      workingDir: { ...this.fs.files },
+      ignoredPatterns: [...this.ignoredPatterns],
+      conflicting: this.conflicting,
+      conflictFiles: this.conflictFiles ? { ...this.conflictFiles } : {},
+      mergeBranchName: this.mergeBranchName,
+      mergeTheirIdx: this.mergeTheirIdx
+    };
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 3. CommandParser — Tokenizes and routes commands
+// ════════════════════════════════════════════════════════════
+class CommandParser {
+  constructor(fs, git) { this.fs = fs; this.git = git; }
+
+  parse(input) {
+    const raw = input.trim();
+    if (!raw) return { output: '', html: false };
+    // Tokenize respecting quotes
+    const tokens = [];
+    let current = '', inQuote = null;
+    for (const ch of raw) {
+      if (ch === '"' || ch === "'") {
+        if (inQuote === ch) { inQuote = null; }
+        else if (!inQuote) { inQuote = ch; }
+        else { current += ch; }
+      } else if (ch === ' ' && !inQuote) {
+        if (current) { tokens.push(current); current = ''; }
+      } else { current += ch; }
+    }
+    if (current) tokens.push(current);
+    if (tokens.length === 0) return { output: '', html: false };
+
+    const cmd = tokens[0];
+    const cmdLower = cmd.toLowerCase();
+    const args = tokens.slice(1);
+
+    switch (cmdLower) {
+      case 'git': return this.handleGit(args, raw);
+      case 'touch':
+      case 'new-item': return this.handleTouch(args);
+      case 'echo': return this.handleEcho(args, raw);
+      case 'set-content': return this.handleSetContent(args);
+      case 'add-content': return this.handleAddContent(args);
+      case 'cat':
+      case 'get-content': return this.handleCat(args);
+      case 'ls':
+      case 'dir':
+      case 'get-childitem': return this.handleLs(args);
+      case 'mkdir': return { output: '', html: false };
+      case 'rm':
+      case 'remove-item': return this.handleRm(args);
+      case 'clear':
+      case 'clear-host': return { output: '__CLEAR__', html: false };
+      case 'pwd':
+      case 'get-location': return { output: this.fs.cwd, html: false };
+      case 'help': return this.handleHelp(args);
+      default: return { output: `${cmd} : The term '${cmd}' is not recognized as the name of a cmdlet, function, script file, or operable program.`, html: false, error: true };
+    }
+  }
+
+  handleGit(args, raw) {
+    if (args.length === 0) return { output: 'usage: git <command> [<args>]', html: false };
+    const sub = args[0];
+    switch (sub) {
+      case '--version': return { output: 'git version 2.43.0 (simulated)', html: false };
+      case 'init': { const r = this.git.init(); return { output: r.msg, html: false, success: r.ok }; }
+      case 'config': return this.handleConfig(args.slice(1));
+      case 'add': {
+        if (args.length < 2) return { output: 'Nothing specified, nothing added.', html: false, error: true };
+        const r = this.git.add(args[1]);
+        return { output: r.msg, html: r.msg.includes('<span'), success: r.ok, error: !r.ok && r.msg };
+      }
+      case 'status': { const r = this.git.status(); return { output: r.msg, html: r.msg.includes('<span'), error: !r.ok }; }
+      case 'commit': {
+        const mIdx = args.indexOf('-m');
+        if (mIdx === -1 || mIdx >= args.length - 1) return { output: 'error: switch `m` requires a value', html: false, error: true };
+        const msg = args.slice(mIdx + 1).join(' ');
+        const r = this.git.commit(msg);
+        return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+      }
+      case 'log': {
+        const oneline = args.includes('--oneline');
+        const r = this.git.log(oneline);
+        return { output: r.msg, html: r.msg.includes('<span'), error: !r.ok };
+      }
+      case 'branch': {
+        if (args.includes('-d') || args.includes('-D')) {
+          const name = args[args.length - 1];
+          const r = this.git.branchDelete(name);
+          return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+        }
+        const r = this.git.branch(args[1]);
+        return { output: r.msg, html: r.msg.includes('<span'), error: !r.ok };
+      }
+      case 'switch': {
+        if (args.includes('-c')) {
+          const name = args[args.indexOf('-c') + 1];
+          const r = this.git.switchCreate(name);
+          return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+        }
+        const r = this.git.switch(args[1]);
+        return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+      }
+      case 'checkout': {
+        if (args.includes('-b')) {
+          const name = args[args.indexOf('-b') + 1];
+          const r = this.git.switchCreate(name);
+          return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+        }
+        const r = this.git.checkout(args[1]);
+        return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+      }
+      case 'merge': {
+        if (args.length < 2) return { output: 'usage: git merge <branch>', html: false, error: true };
+        const r = this.git.merge(args[1]);
+        return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+      }
+      case 'remote': {
+        if (args[1] === 'add' && args.length >= 4) {
+          const r = this.git.remoteAdd(args[2], args[3]);
+          return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+        }
+        if (args[1] === '-v' || args.length === 1) {
+          const r = this.git.remoteList();
+          return { output: r.msg, html: false };
+        }
+        return { output: 'usage: git remote add <name> <url>', html: false, error: true };
+      }
+      case 'push': {
+        let pushArgs = args.slice(1).filter(a => a !== '-u' && a !== '--set-upstream');
+        const r = this.git.push(pushArgs[0] || 'origin', pushArgs[1]);
+        return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+      }
+      case 'pull': {
+        const r = this.git.pull(args[1]);
+        return { output: r.msg, html: false, success: r.ok, error: !r.ok };
+      }
+      default: return { output: `git: '${sub}' is not a git command.`, html: false, error: true };
+    }
+  }
+
+  handleConfig(args) {
+    if (args.length === 0) return { output: 'usage: git config <key> [<value>]', html: false };
+    if (args[0] === '--global' || args[0] === '--local') args.shift();
+    if (args.length === 1) {
+      const r = this.git.configGet(args[0]);
+      return { output: r.msg, html: false };
+    }
+    if (args.length >= 2) {
+      const r = this.git.configSet(args[0], args.slice(1).join(' '));
+      return { output: r.msg, html: false, success: r.ok };
+    }
+    return { output: '', html: false };
+  }
+
+  handleTouch(args) {
+    if (args.length === 0) return { output: 'touch: missing file operand', html: false, error: true };
+    for (const f of args) this.fs.touch(f);
+    return { output: '', html: false };
+  }
+
+  handleEcho(args, raw) {
+    // Handle echo "content" > file  and echo "content" >> file
+    const gtgt = raw.indexOf('>>');
+    const gt = raw.indexOf('>');
+    if (gtgt > 0) {
+      const content = raw.substring(raw.indexOf(' ') + 1, gtgt).trim().replace(/^["']|["']$/g, '');
+      const file = raw.substring(gtgt + 2).trim();
+      this.fs.appendFile(file, content + '\n');
+      return { output: '', html: false };
+    } else if (gt > 0) {
+      const content = raw.substring(raw.indexOf(' ') + 1, gt).trim().replace(/^["']|["']$/g, '');
+      const file = raw.substring(gt + 1).trim();
+      this.fs.writeFile(file, content + '\n');
+      return { output: '', html: false };
+    }
+    return { output: args.join(' ').replace(/^["']|["']$/g, ''), html: false };
+  }
+
+  handleCat(args) {
+    if (args.length === 0) return { output: 'cat: missing operand', html: false, error: true };
+    const content = this.fs.readFile(args[0]);
+    if (content === null) return { output: `cat: ${args[0]}: No such file or directory`, html: false, error: true };
+    return { output: content, html: false };
+  }
+
+  handleLs(args) {
+    const files = this.fs.listFiles();
+    if (files.length === 0) return { output: '', html: false };
+    return { output: files.join('  '), html: false };
+  }
+
+  handleRm(args) {
+    for (const f of args) {
+      if (f.startsWith('-')) continue;
+      this.fs.deleteFile(f);
+    }
+    return { output: '', html: false };
+  }
+
+  handleSetContent(args) {
+    let filename = null;
+    let content = '';
+    for (let i = 0; i < args.length; i++) {
+      if (args[i].toLowerCase() === '-value' && i + 1 < args.length) {
+        content = args.slice(i + 1).join(' ');
+        break;
+      } else if (args[i].toLowerCase() === '-path' && i + 1 < args.length) {
+        filename = args[++i];
+      } else if (!args[i].startsWith('-') && !filename) {
+        filename = args[i];
+      }
+    }
+    if (!filename) return { output: 'Set-Content: missing file path', html: false, error: true };
+    this.fs.writeFile(filename, content ? content + '\n' : '');
+    return { output: '', html: false };
+  }
+
+  handleAddContent(args) {
+    let filename = null;
+    let content = '';
+    for (let i = 0; i < args.length; i++) {
+      if (args[i].toLowerCase() === '-value' && i + 1 < args.length) {
+        content = args.slice(i + 1).join(' ');
+        break;
+      } else if (args[i].toLowerCase() === '-path' && i + 1 < args.length) {
+        filename = args[++i];
+      } else if (!args[i].startsWith('-') && !filename) {
+        filename = args[i];
+      }
+    }
+    if (!filename) return { output: 'Add-Content: missing file path', html: false, error: true };
+    this.fs.appendFile(filename, content ? content + '\n' : '');
+    return { output: '', html: false };
+  }
+
+  handleHelp(args) {
+    if (args && args[0] === 'pr') {
+      return { output: `Pull Request Workflow:
+
+  1. Create a feature branch:    git switch -c my-feature
+  2. Make changes and commit:    git add . && git commit -m "..."
+  3. Push the branch:            git push -u origin my-feature
+  4. Open a PR on GitHub / Azure DevOps
+  5. Request code review from teammates
+  6. Address feedback, push more commits
+  7. Merge the PR (on the web UI)
+  8. Delete the feature branch
+
+  PRs enable code review before changes reach the main branch.`, html: false };
+    }
+    return { output: `Available commands:
+
+  Git commands:
+  git init                    Initialize a repository
+  git config <key> <value>    Set git configuration
+  git add <file>              Stage a file
+  git add .                   Stage all files
+  git status                  Show working tree status
+  git commit -m "message"     Commit staged changes
+  git log [--oneline]         Show commit history
+  git branch [name]           List or create branches
+  git switch <branch>         Switch branches
+  git switch -c <branch>      Create and switch to branch
+  git merge <branch>          Merge a branch
+  git remote add <n> <url>    Add a remote
+  git push <remote> <branch>  Push to remote
+  git pull [remote]           Pull from remote
+
+  PowerShell commands (bash aliases in parentheses):
+  New-Item <file>             Create a file (touch)
+  Set-Content <f> -Value "t"  Write to a file (echo "t" > f)
+  Add-Content <f> -Value "t"  Append to a file (echo "t" >> f)
+  Get-Content <file>          Display file contents (cat)
+  Get-ChildItem               List files (ls, dir)
+  Remove-Item <file>          Delete a file (rm)
+  Get-Location                Print working directory (pwd)
+  Clear-Host                  Clear terminal (clear)
+
+  help                        Show this help
+  help pr                     Show Pull Request workflow`, html: false };
+  }
+
+  getCompletions(partial) {
+    const gitCmds = ['init', 'config', 'add', 'status', 'commit', 'log', 'branch', 'switch', 'checkout', 'merge', 'remote', 'push', 'pull', '--version'];
+    const baseCmds = ['git', 'touch', 'echo', 'cat', 'ls', 'clear', 'help', 'mkdir', 'rm', 'pwd',
+      'New-Item', 'Set-Content', 'Add-Content', 'Get-Content', 'Get-ChildItem', 'Remove-Item', 'Get-Location', 'Clear-Host', 'dir'];
+    const tokens = partial.split(' ');
+    if (tokens.length === 1) {
+      return baseCmds.filter(c => c.startsWith(tokens[0]));
+    }
+    if (tokens[0] === 'git' && tokens.length === 2) {
+      return gitCmds.filter(c => c.startsWith(tokens[1])).map(c => `git ${c}`);
+    }
+    // File completion
+    const last = tokens[tokens.length - 1];
+    const files = this.fs.listFiles().filter(f => f.startsWith(last));
+    if (files.length) return files.map(f => tokens.slice(0, -1).concat(f).join(' '));
+    return [];
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 4. Terminal — UI for command-line interface
+// ════════════════════════════════════════════════════════════
+class Terminal {
+  constructor(parser, git) {
+    this.parser = parser;
+    this.git = git;
+    this.output = document.getElementById('termOutput');
+    this.input = document.getElementById('termInput');
+    this.promptEl = document.getElementById('termPrompt');
+    this.autocompleteEl = document.getElementById('autocomplete');
+    this.history = [];
+    this.historyIndex = -1;
+    this.onCommand = null; // callback
+    this.setupEvents();
+    this.updatePrompt();
+  }
+
+  setupEvents() {
+    this.input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { this.execute(); this.hideAutocomplete(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); this.historyUp(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); this.historyDown(); }
+      else if (e.key === 'Tab') { e.preventDefault(); this.tabComplete(); }
+      else if (e.key === 'Escape') { this.hideAutocomplete(); }
+    });
+  }
+
+  execute() {
+    const raw = this.input.value;
+    this.input.value = '';
+    if (raw.trim()) { this.history.push(raw); this.historyIndex = this.history.length; }
+
+    this.printCommand(raw);
+    const result = this.parser.parse(raw);
+    if (result.output === '__CLEAR__') { this.output.innerHTML = ''; this.updatePrompt(); return; }
+    if (result.output) this.printOutput(result.output, result.html, result.error);
+    this.updatePrompt();
+    this.scrollToBottom();
+    if (this.onCommand) this.onCommand(raw, result);
+  }
+
+  printCommand(cmd) {
+    const line = document.createElement('div');
+    line.className = 'cmd-line';
+    const branch = this.git.initialized ? this.git.HEAD : '';
+    const branchPart = branch ? ` <span class="prompt-branch">(${branch})</span>` : '';
+    line.innerHTML = `<span class="prompt-path">PS C:\\my-project</span>${branchPart}> ${this.escapeHtml(cmd)}`;
+    this.output.appendChild(line);
+  }
+
+  printOutput(text, isHtml, isError) {
+    if (!text) return;
+    const div = document.createElement('div');
+    if (isError) div.className = 'out-error';
+    if (isHtml) div.innerHTML = text;
+    else div.textContent = text;
+    this.output.appendChild(div);
+  }
+
+  printSystem(text, className) {
+    const div = document.createElement('div');
+    div.className = className || 'out-info';
+    div.innerHTML = text;
+    this.output.appendChild(div);
+    this.scrollToBottom();
+  }
+
+  updatePrompt() {
+    const branch = this.git.initialized ? this.git.HEAD : '';
+    const branchPart = branch ? ` <span class="prompt-branch">(${branch})</span>` : '';
+    this.promptEl.innerHTML = `PS C:\\my-project${branchPart}> `;
+  }
+
+  scrollToBottom() { this.output.scrollTop = this.output.scrollHeight; }
+
+  historyUp() {
+    if (this.historyIndex > 0) { this.historyIndex--; this.input.value = this.history[this.historyIndex]; }
+  }
+  historyDown() {
+    if (this.historyIndex < this.history.length - 1) { this.historyIndex++; this.input.value = this.history[this.historyIndex]; }
+    else { this.historyIndex = this.history.length; this.input.value = ''; }
+  }
+
+  tabComplete() {
+    const completions = this.parser.getCompletions(this.input.value);
+    if (completions.length === 1) { this.input.value = completions[0] + ' '; this.hideAutocomplete(); }
+    else if (completions.length > 1) { this.showAutocomplete(completions); }
+  }
+
+  showAutocomplete(items) {
+    this.autocompleteEl.innerHTML = items.slice(0, 8).map((item, i) =>
+      `<div data-val="${item}" class="${i === 0 ? 'selected' : ''}">${item}</div>`
+    ).join('');
+    this.autocompleteEl.style.display = 'block';
+    const rect = this.input.getBoundingClientRect();
+    this.autocompleteEl.style.left = rect.left + 'px';
+    this.autocompleteEl.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+    this.autocompleteEl.querySelectorAll('div').forEach(el => {
+      el.addEventListener('click', () => { this.input.value = el.dataset.val + ' '; this.hideAutocomplete(); this.input.focus(); });
+    });
+  }
+
+  hideAutocomplete() { this.autocompleteEl.style.display = 'none'; }
+
+  clear() { this.output.innerHTML = ''; }
+  escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+}
+
+// ════════════════════════════════════════════════════════════
+// 5. Visualizer — SVG commit graph + file area cards
+// ════════════════════════════════════════════════════════════
+class Visualizer {
+  constructor(git) {
+    this.git = git;
+    this.container = document.getElementById('visualContainer');
+  }
+
+  update() {
+    const state = this.git.getState();
+    this.container.innerHTML = '';
+
+    // Working directory area
+    const workingArea = this.makeArea('Working Directory', 'area-working');
+    const stagingArea = this.makeArea('Staging Area', 'area-staging');
+    const graphArea = this.makeGraphArea();
+
+    // Populate working directory
+    const staged = Object.keys(state.staging);
+    const tracked = Object.keys(state.trackedFiles);
+
+    const conflictFileNames = state.conflicting ? Object.keys(state.conflictFiles || {}) : [];
+    for (const f of Object.keys(state.workingDir)) {
+      if (state.ignoredPatterns.some(p => {
+        if (p.startsWith('*.')) return f.endsWith(p.slice(1));
+        return f === p;
+      })) continue;
+      if (conflictFileNames.includes(f) && !staged.includes(f)) {
+        this.addFileCard(workingArea.content, f, 'conflicted', '\u26A0 conflict');
+      } else if (staged.includes(f)) {
+        if (state.workingDir[f] !== state.staging[f]) {
+          this.addFileCard(workingArea.content, f, 'modified', 'modified');
+        }
+      } else if (tracked.includes(f)) {
+        if (state.workingDir[f] !== state.trackedFiles[f]) {
+          this.addFileCard(workingArea.content, f, 'modified', 'modified');
+        }
+      } else {
+        this.addFileCard(workingArea.content, f, 'untracked', 'untracked');
+      }
+    }
+
+    // Populate staging area
+    for (const f of staged) {
+      this.addFileCard(stagingArea.content, f, 'staged', tracked.includes(f) ? 'modified' : 'new');
+    }
+
+    // Draw commit graph
+    this.drawGraph(graphArea.content, state);
+
+    this.container.append(workingArea.el, stagingArea.el, graphArea.el);
+  }
+
+  makeArea(label, className) {
+    const el = document.createElement('div');
+    el.className = `visual-area ${className}`;
+    el.innerHTML = `<div class="area-label">${label}</div>`;
+    const content = document.createElement('div');
+    content.className = 'area-content';
+    el.appendChild(content);
+    return { el, content };
+  }
+
+  makeGraphArea() {
+    const el = document.createElement('div');
+    el.className = 'visual-area commit-graph-area';
+    el.innerHTML = `<div class="area-label">Commit History</div>`;
+    const content = document.createElement('div');
+    content.className = 'graph-container';
+    el.appendChild(content);
+    return { el, content };
+  }
+
+  addFileCard(container, name, cssClass, status) {
+    const card = document.createElement('div');
+    card.className = `file-card ${cssClass}`;
+    const icons = { untracked: '?', modified: '~', staged: '+', committed: '✓' };
+    card.innerHTML = `<span class="file-icon">${icons[cssClass] || '•'}</span><span class="file-name">${name}</span><span class="file-status">${status}</span>`;
+    container.appendChild(card);
+  }
+
+  drawGraph(container, state) {
+    if (state.commits.length === 0) {
+      container.innerHTML = '<div style="padding:20px;color:var(--fg3);text-align:center;font-size:13px;">No commits yet</div>';
+      return;
+    }
+
+    const commits = state.commits;
+    const branches = state.branches;
+    const HEAD = state.HEAD;
+
+    // Layout: newest at top
+    const nodeR = 14;
+    const rowH = 50;
+    const padX = 40;
+    const padY = 30;
+
+    // Assign columns to branches
+    const branchCols = {};
+    const branchNames = Object.keys(branches);
+    // Put HEAD branch first column
+    const mainIdx = branchNames.indexOf('main');
+    if (mainIdx > 0) { branchNames.splice(mainIdx, 1); branchNames.unshift('main'); }
+    branchNames.forEach((b, i) => { branchCols[b] = i; });
+
+    // Assign each commit a column based on its branch
+    const commitCol = commits.map(c => {
+      return branchCols[c.branch] !== undefined ? branchCols[c.branch] : 0;
+    });
+
+    const cols = Math.max(branchNames.length, 1);
+    const svgW = padX * 2 + cols * 100;
+    const svgH = padY * 2 + commits.length * rowH;
+
+    // Reversed order: newest on top
+    const getX = (col) => padX + col * 100 + 40;
+    const getY = (idx) => padY + (commits.length - 1 - idx) * rowH + 20;
+
+    const colors = ['#58a6ff', '#3fb950', '#d29922', '#bc8cff', '#f85149', '#39d353'];
+
+    let svg = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">`;
+
+    // Draw edges
+    for (let i = 0; i < commits.length; i++) {
+      const c = commits[i];
+      const x = getX(commitCol[i]);
+      const y = getY(i);
+      if (c.parent >= 0) {
+        const px = getX(commitCol[c.parent]);
+        const py = getY(c.parent);
+        const col = colors[commitCol[i] % colors.length];
+        if (px === x) {
+          svg += `<line x1="${x}" y1="${y}" x2="${px}" y2="${py}" stroke="${col}" stroke-width="2.5" stroke-opacity="0.6"/>`;
+        } else {
+          svg += `<path d="M${x},${y} C${x},${y + (py - y) * 0.5} ${px},${py - (py - y) * 0.5} ${px},${py}" fill="none" stroke="${col}" stroke-width="2.5" stroke-opacity="0.6"/>`;
+        }
+      }
+      if (c.parent2 !== null && c.parent2 >= 0) {
+        const px = getX(commitCol[c.parent2]);
+        const py = getY(c.parent2);
+        const col = colors[commitCol[c.parent2] % colors.length];
+        svg += `<path d="M${x},${y} C${x},${y + (py - y) * 0.5} ${px},${py - (py - y) * 0.5} ${px},${py}" fill="none" stroke="${col}" stroke-width="2.5" stroke-opacity="0.5" stroke-dasharray="4,3"/>`;
+      }
+    }
+
+    // Draw nodes
+    for (let i = 0; i < commits.length; i++) {
+      const c = commits[i];
+      const x = getX(commitCol[i]);
+      const y = getY(i);
+      const col = colors[commitCol[i] % colors.length];
+
+      svg += `<circle cx="${x}" cy="${y}" r="${nodeR}" fill="${col}" stroke="var(--bg)" stroke-width="3" class="commit-circle"/>`;
+      svg += `<text x="${x}" y="${y + 4}" text-anchor="middle" class="commit-label" style="font-size:10px;fill:#fff">${c.hash.slice(0, 4)}</text>`;
+
+      // Message label
+      const msgX = getX(cols - 1) + 70;
+      svg += `<text x="${msgX}" y="${y + 4}" class="commit-msg">${this.escSvg(c.message.length > 35 ? c.message.slice(0, 35) + '...' : c.message)}</text>`;
+
+      // Branch tags
+      const branchesAtCommit = Object.entries(branches).filter(([, ci]) => ci === i);
+      branchesAtCommit.forEach(([ bName ], bi) => {
+        const tagX = x + nodeR + 8 + bi * 80;
+        const tagY = y - nodeR - 6;
+        const isHead = bName === HEAD;
+        const tagCol = isHead ? '#58a6ff' : '#3fb950';
+        const label = isHead ? `HEAD → ${bName}` : bName;
+        const tw = label.length * 7 + 12;
+        svg += `<g class="branch-tag"><rect x="${tagX}" y="${tagY - 10}" width="${tw}" height="18" fill="${tagCol}" rx="4"/><text x="${tagX + 6}" y="${tagY + 3}" style="font-size:10px;fill:#fff;font-family:var(--mono);font-weight:700">${label}</text></g>`;
+      });
+    }
+
+    svg += '</svg>';
+    container.innerHTML = svg;
+    container.scrollTop = 0;
+  }
+
+  escSvg(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+}
+
+// ════════════════════════════════════════════════════════════
+// 6. LessonEngine — 13 progressive lessons
+// ════════════════════════════════════════════════════════════
+const LESSONS = [
+  // ── Lesson 1: Why Version Control? ──
+  {
+    title: 'Why Version Control?',
+    text: `<p>Imagine you're writing an important document. You might save copies like:</p>
+<ul>
+<li><code>report_final.docx</code></li>
+<li><code>report_final_v2.docx</code></li>
+<li><code>report_REALLY_final.docx</code></li>
+</ul>
+<p>Sound familiar? This is <strong>manual version control</strong>, and it's messy, error-prone, and doesn't scale.</p>
+<p><strong>Version control systems</strong> solve this by automatically tracking every change you make, who made it, and why. You can:</p>
+<ul>
+<li>Go back to any previous version</li>
+<li>Work on different features in parallel</li>
+<li>Collaborate without overwriting each other's work</li>
+</ul>
+<p><strong>Git</strong> is the most popular version control system in the world, used by millions of developers. Let's learn it!</p>`,
+    tasks: [
+      { desc: 'Read the lesson above, then click <strong>Next \u2192</strong> to continue.', validate: () => true, auto: true }
+    ],
+    hints: [],
+    quiz: {
+      question: 'What is the main benefit of version control?',
+      options: [
+        'It makes your code run faster',
+        'It tracks changes over time and enables collaboration',
+        'It automatically fixes bugs in your code',
+        'It replaces the need for backups'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 2: Meet Git ──
+  {
+    title: 'Meet Git',
+    text: `<p><strong>Git</strong> is a <em>distributed</em> version control system created by Linus Torvalds in 2005 (the same person who created Linux).</p>
+<p>Before we dive in, let's check that Git is available and set up your identity. Git attaches your name and email to every change you make.</p>
+<p>Try the commands below in the terminal on the right.</p>`,
+    tasks: [
+      { desc: 'Check the Git version: type <code>git --version</code>', validate: (cmd) => cmd.trim() === 'git --version' },
+      { desc: 'Set your name: <code>git config --global user.name "Your Name"</code>', validate: (cmd) => cmd.includes('git config') && cmd.includes('user.name') },
+      { desc: 'Set your email: <code>git config --global user.email "you@example.com"</code>', validate: (cmd) => cmd.includes('git config') && cmd.includes('user.email') },
+    ],
+    hints: [
+      'Type the commands exactly as shown \u2014 you can use any name and email.',
+      'The --global flag is optional in this simulator. Just include user.name or user.email.',
+    ],
+    quiz: {
+      question: 'What does "git config user.name" do?',
+      options: [
+        'Creates a new user account on GitHub',
+        'Sets the author name attached to your commits',
+        'Changes your computer\'s login name',
+        'Registers you for a Git license'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 3: Your First Repository ──
+  {
+    title: 'Your First Repository',
+    text: `<p>A <strong>repository</strong> (or "repo") is a project folder that Git is tracking. To start tracking a project, you <em>initialize</em> a repository.</p>
+<p>The command <code>git init</code> creates a hidden <code>.git</code> folder inside your project directory. This folder is where Git stores all its tracking data.</p>
+<p>Let's initialize your first repo!</p>`,
+    tasks: [
+      { desc: 'Initialize a Git repository: type <code>git init</code>', validate: (cmd) => cmd.trim() === 'git init' },
+    ],
+    hints: ['Simply type <code>git init</code> and press Enter.'],
+    quiz: {
+      question: 'What does "git init" create?',
+      options: [
+        'A new branch called "init"',
+        'A .git directory that tracks your project',
+        'A remote connection to GitHub',
+        'A copy of someone else\'s repository'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 4: The Three Areas ──
+  {
+    title: 'The Three Areas',
+    text: `<p>Git has three main areas where your files live:</p>
+<ol>
+<li><strong>Working Directory</strong> \u2014 where you edit files (your project folder)</li>
+<li><strong>Staging Area</strong> (Index) \u2014 a preparation zone where you choose which changes to include in your next save</li>
+<li><strong>Repository</strong> \u2014 the permanent history of all saved snapshots (commits)</li>
+</ol>
+<p>The flow is: <strong>Edit \u2192 Stage \u2192 Commit</strong></p>
+<p>Think of it like packing a box to ship:</p>
+<ul>
+<li>Working directory = items on your desk</li>
+<li>Staging area = items you've placed in the box</li>
+<li>Commit = sealing and labeling the box</li>
+</ul>
+<p>Look at the visual diagram in the top-right \u2014 you'll see these three areas. Let's create a file and watch it flow through them!</p>`,
+    tasks: [
+      { desc: 'Create a file: <code>New-Item hello.txt</code> (or <code>touch hello.txt</code>)', validate: (cmd) => (cmd.includes('touch') || cmd.toLowerCase().includes('new-item')) && cmd.includes('hello.txt') },
+      { desc: 'Check the status: <code>git status</code>', validate: (cmd) => cmd.trim() === 'git status' },
+    ],
+    hints: [
+      'Use <code>New-Item hello.txt</code> to create an empty file.',
+      'After creating the file, <code>git status</code> will show it as untracked.'
+    ],
+    quiz: {
+      question: 'What is the correct order of Git\'s three areas?',
+      options: [
+        'Repository \u2192 Staging \u2192 Working Directory',
+        'Working Directory \u2192 Repository \u2192 Staging',
+        'Working Directory \u2192 Staging Area \u2192 Repository',
+        'Staging \u2192 Working Directory \u2192 Repository'
+      ],
+      answer: 2
+    }
+  },
+  // ── Lesson 5: Tracking Changes ──
+  {
+    title: 'Tracking Changes',
+    text: `<p>Right now <code>hello.txt</code> is <strong>untracked</strong> \u2014 Git sees it but isn't monitoring it yet.</p>
+<p>To tell Git to start tracking a file and prepare it for the next commit, you use <code>git add</code>:</p>
+<ul>
+<li><code>git add hello.txt</code> \u2014 stages a single file</li>
+<li><code>git add .</code> \u2014 stages all changed files</li>
+</ul>
+<p>But first, let's write some content to the file. In PowerShell:</p>
+<ul>
+<li><code>Set-Content hello.txt -Value "Hello, Git!"</code> \u2014 writes text to a file</li>
+<li>Bash alternative: <code>echo "Hello, Git!" > hello.txt</code></li>
+</ul>
+<p>After adding, the file moves to the <strong>Staging Area</strong>. Watch it move in the visual diagram!</p>`,
+    tasks: [
+      { desc: 'Write content to your file: <code>Set-Content hello.txt -Value "Hello, Git!"</code>', validate: (cmd) => (cmd.includes('echo') || cmd.toLowerCase().includes('set-content')) && cmd.includes('hello.txt') },
+      { desc: 'Stage the file: <code>git add hello.txt</code>', validate: (cmd) => cmd.includes('git add') && cmd.includes('hello.txt') },
+      { desc: 'Check the status again: <code>git status</code>', validate: (cmd) => cmd.trim() === 'git status' },
+    ],
+    hints: [
+      'Use <code>Set-Content hello.txt -Value "Hello, Git!"</code> or <code>echo "Hello, Git!" > hello.txt</code>.',
+      'After <code>git add</code>, notice how the file card moves from Working Directory to Staging Area in the visual.'
+    ],
+    quiz: {
+      question: 'What does "git add" do?',
+      options: [
+        'Permanently saves the file to Git history',
+        'Deletes the file from the working directory',
+        'Moves changes to the staging area for the next commit',
+        'Uploads the file to a remote server'
+      ],
+      answer: 2
+    }
+  },
+  // ── Lesson 6: Saving Snapshots ──
+  {
+    title: 'Saving Snapshots',
+    text: `<p>A <strong>commit</strong> is a permanent snapshot of your staged changes. Think of it as a save point in a video game \u2014 you can always return to it.</p>
+<p>Every commit has:</p>
+<ul>
+<li>A unique <strong>hash</strong> (ID) like <code>a1b2c3d</code></li>
+<li>A <strong>message</strong> describing what changed</li>
+<li>The <strong>author</strong> and timestamp</li>
+<li>A pointer to the <strong>parent</strong> commit</li>
+</ul>
+<p>You create a commit with: <code>git commit -m "your message"</code></p>
+<p>Good commit messages are short and describe <em>what</em> was changed and <em>why</em>.</p>`,
+    tasks: [
+      { desc: 'Commit your staged changes: <code>git commit -m "Add hello.txt"</code>', validate: (cmd) => cmd.includes('git commit') && cmd.includes('-m') },
+      { desc: 'Create another file and commit it: <code>New-Item README.md</code>, then <code>Set-Content README.md -Value "My Project"</code>, <code>git add README.md</code>, <code>git commit -m "Add README"</code>', validate: (cmd, git) => git.commits.length >= 2 },
+    ],
+    hints: [
+      'Use <code>git commit -m "your message"</code> \u2014 the -m flag lets you write the message inline.',
+      'For the second task, create the file, add content, stage it with git add, then commit.',
+    ],
+    quiz: {
+      question: 'What is a Git commit?',
+      options: [
+        'A temporary save that expires after 30 days',
+        'A permanent snapshot of your staged changes',
+        'A request to merge your code',
+        'A message sent to your team'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 7: Looking Back ──
+  {
+    title: 'Looking Back',
+    text: `<p>One of Git's superpowers is that you can look back at your entire history. The <code>git log</code> command shows all commits on the current branch.</p>
+<p>Useful variations:</p>
+<ul>
+<li><code>git log</code> \u2014 detailed view with hash, author, date, message</li>
+<li><code>git log --oneline</code> \u2014 compact one-line-per-commit view</li>
+</ul>
+<p>Try both and notice how the commit graph on the right matches the log output!</p>`,
+    tasks: [
+      { desc: 'View the full log: <code>git log</code>', validate: (cmd) => cmd.trim() === 'git log' },
+      { desc: 'View the compact log: <code>git log --oneline</code>', validate: (cmd) => cmd.includes('git log') && cmd.includes('--oneline') },
+    ],
+    hints: ['Type <code>git log</code> to see the full history, then <code>git log --oneline</code> for a compact view.'],
+    quiz: {
+      question: 'What does "git log --oneline" show?',
+      options: [
+        'Only the most recent commit',
+        'A compact view with one commit per line',
+        'The differences between commits',
+        'A list of all branches'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 8: Parallel Worlds (Branching) ──
+  {
+    title: 'Parallel Worlds',
+    text: `<p><strong>Branches</strong> let you work on different features or ideas without affecting the main codebase. Think of them as parallel timelines.</p>
+<p>By default, you start on the <code>main</code> branch. You can:</p>
+<ul>
+<li><code>git branch</code> \u2014 list all branches</li>
+<li><code>git branch feature</code> \u2014 create a branch named "feature"</li>
+<li><code>git switch feature</code> \u2014 switch to the "feature" branch</li>
+<li><code>git switch -c feature</code> \u2014 create and switch in one step</li>
+</ul>
+<p>Commits on one branch don't affect other branches. This makes it safe to experiment!</p>`,
+    tasks: [
+      { desc: 'List branches: <code>git branch</code>', validate: (cmd) => cmd.trim() === 'git branch' },
+      { desc: 'Create and switch to a new branch: <code>git switch -c feature</code>', validate: (cmd) => cmd.includes('git switch -c') || cmd.includes('git checkout -b') },
+      { desc: 'Create a file on this branch: <code>New-Item feature.txt</code>, <code>Set-Content feature.txt -Value "New feature"</code>, <code>git add feature.txt</code>, <code>git commit -m "Add feature"</code>', validate: (cmd, git) => git.HEAD !== 'main' && git.branches[git.HEAD] >= 0 && git.branches[git.HEAD] !== git.branches['main'] },
+      { desc: 'Switch back to main: <code>git switch main</code>', validate: (cmd) => cmd.includes('git switch main') || cmd.includes('git checkout main') },
+    ],
+    hints: [
+      'Start with <code>git branch</code> to see you\'re on main.',
+      'Use <code>git switch -c feature</code> to create and switch to a new branch in one command.',
+      'You need to create a file, add it, and commit it while on the feature branch.',
+      'Use <code>git switch main</code> to go back to the main branch. Notice that feature.txt disappears!'
+    ],
+    quiz: {
+      question: 'What happens when you switch branches?',
+      options: [
+        'All your files are permanently deleted',
+        'Your working directory updates to match that branch\'s latest commit',
+        'A new copy of the repository is created',
+        'Nothing visible changes'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 9: Bringing It Together (Merging) ──
+  {
+    title: 'Bringing It Together',
+    text: `<p>Once you've finished work on a branch, you can <strong>merge</strong> it back into another branch (usually <code>main</code>).</p>
+<p>The command <code>git merge feature</code> takes the commits from the <code>feature</code> branch and integrates them into your current branch.</p>
+<p>There are two types of merges:</p>
+<ul>
+<li><strong>Fast-forward</strong>: If no new commits were made on main, Git just moves the pointer forward</li>
+<li><strong>Merge commit</strong>: If both branches have new commits, Git creates a special merge commit combining them</li>
+</ul>
+<p>Let's merge your feature branch!</p>`,
+    tasks: [
+      { desc: 'Make sure you\'re on main: <code>git switch main</code> (if not already)', validate: (cmd, git) => git.HEAD === 'main', auto: true },
+      { desc: 'Merge the feature branch: <code>git merge feature</code>', validate: (cmd) => cmd.includes('git merge feature') },
+      { desc: 'Check the log to see the merged history: <code>git log --oneline</code>', validate: (cmd) => cmd.includes('git log') },
+    ],
+    hints: [
+      'Make sure you\'re on the main branch first \u2014 that\'s where you want to bring changes into.',
+      'Type <code>git merge feature</code> to merge the feature branch into main.',
+    ],
+    quiz: {
+      question: 'What is a "fast-forward" merge?',
+      options: [
+        'A merge that happens very quickly',
+        'Git simply moves the branch pointer forward because there\'s a straight-line path',
+        'A merge that skips conflict resolution',
+        'A merge that only takes the latest commit'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 10: Working With Others (Remotes) ──
+  {
+    title: 'Working With Others',
+    text: `<p>So far everything has been local. To collaborate, you use <strong>remotes</strong> \u2014 copies of the repo hosted on a server (like GitHub, GitLab, etc.).</p>
+<p>Key commands:</p>
+<ul>
+<li><code>git remote add origin https://github.com/you/repo.git</code> \u2014 connect to a remote</li>
+<li><code>git push origin main</code> \u2014 upload your commits to the remote</li>
+<li><code>git pull origin</code> \u2014 download and integrate new commits from the remote</li>
+</ul>
+<p>The name <code>origin</code> is a convention for the primary remote \u2014 you can name it anything.</p>
+<p>In this simulator, remotes are simulated \u2014 no actual network calls are made!</p>`,
+    tasks: [
+      { desc: 'Add a remote: <code>git remote add origin https://github.com/you/my-project.git</code>', validate: (cmd) => cmd.includes('git remote add') },
+      { desc: 'Verify the remote: <code>git remote -v</code>', validate: (cmd) => cmd.includes('git remote') },
+      { desc: 'Push your code: <code>git push origin main</code>', validate: (cmd) => cmd.includes('git push') },
+    ],
+    hints: [
+      'Use <code>git remote add origin &lt;url&gt;</code> to connect a remote.',
+      'Use <code>git remote -v</code> to see configured remotes.',
+      'Use <code>git push origin main</code> to push your main branch to the remote.'
+    ],
+    quiz: {
+      question: 'What does "git push" do?',
+      options: [
+        'Downloads code from the remote server',
+        'Creates a new remote repository',
+        'Uploads your local commits to a remote repository',
+        'Merges remote changes into your branch'
+      ],
+      answer: 2
+    }
+  },
+  // ── Lesson 11: Ignoring Files ──
+  {
+    title: 'Ignoring Files',
+    text: `<p>Some files should <strong>never</strong> be tracked by Git \u2014 things like:</p>
+<ul>
+<li>Build artifacts (<code>*.exe</code>, <code>dist/</code>)</li>
+<li>Dependencies (<code>node_modules/</code>)</li>
+<li>Secrets (<code>.env</code>, API keys)</li>
+<li>System files (<code>.DS_Store</code>, <code>Thumbs.db</code>)</li>
+</ul>
+<p>You create a <code>.gitignore</code> file listing patterns to ignore. Git will then skip those files when you run <code>git add</code> or <code>git status</code>.</p>`,
+    tasks: [
+      { desc: 'Create some files that should be ignored: <code>New-Item debug.log</code> and <code>New-Item .env</code> (or use <code>touch</code>)', validate: (cmd, git, fs) => fs.exists('debug.log') && fs.exists('.env'), multi: true },
+      { desc: 'Create a .gitignore: <code>Set-Content .gitignore -Value "*.log"</code> then <code>Add-Content .gitignore -Value ".env"</code>', validate: (cmd, git, fs) => { const c = fs.readFile('.gitignore'); return c && c.includes('.log') && c.includes('.env'); }, multi: true },
+      { desc: 'Stage and commit the .gitignore: <code>git add .gitignore</code>, <code>git commit -m "Add gitignore"</code>', validate: (cmd, git) => git.commits.some(c => c.message.toLowerCase().includes('gitignore')) },
+      { desc: 'Check that ignored files don\'t show in status: <code>git status</code>', validate: (cmd) => cmd.trim() === 'git status' },
+    ],
+    hints: [
+      'Use <code>New-Item debug.log</code> and <code>New-Item .env</code> to create the files.',
+      'Use <code>Set-Content .gitignore -Value "*.log"</code> then <code>Add-Content .gitignore -Value ".env"</code>.',
+      'After creating .gitignore, add and commit it like any other file.',
+    ],
+    quiz: {
+      question: 'Which file tells Git to ignore certain files?',
+      options: [
+        '.gitconfig',
+        '.gitignore',
+        '.gitskip',
+        '.gitexclude'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 12: Pull Requests ──
+  {
+    title: 'Pull Requests',
+    text: `<p>A <strong>Pull Request</strong> (PR) \u2014 called a <em>Merge Request</em> on GitLab \u2014 is a way to propose changes and request a code review before merging into the main branch.</p>
+<p>The typical PR workflow:</p>
+<ol>
+<li>Create a <strong>feature branch</strong></li>
+<li>Make changes, stage, and commit</li>
+<li><strong>Push</strong> the branch to the remote</li>
+<li>Open a <strong>Pull Request</strong> on GitHub / Azure DevOps</li>
+<li>Teammates <strong>review</strong> your code</li>
+<li>Address feedback with more commits</li>
+<li><strong>Merge</strong> the PR</li>
+</ol>
+<p>Here's what a PR looks like:</p>
+<div class="pr-mock">
+  <div class="pr-mock-header">
+    <div class="pr-mock-title">Add user profile feature #42</div>
+    <div class="pr-mock-meta">my-pr-branch \u2192 main &middot; opened by You</div>
+  </div>
+  <div class="pr-mock-body">
+    <p><strong>Description:</strong> Added user profile page with avatar and bio fields.</p>
+    <p><strong>Reviewers:</strong> <span style="color:var(--orange)">teammate (pending)</span></p>
+    <div class="pr-mock-diff">
+      <div style="color:var(--green)">+ Added profile.html</div>
+      <div style="color:var(--green)">+ Added styles for profile page</div>
+    </div>
+  </div>
+</div>
+<p>Let's practice the Git side of the PR workflow!</p>`,
+    tasks: [
+      { desc: 'Create a feature branch: <code>git switch -c my-pr-branch</code>', validate: (cmd) => cmd.includes('git switch -c my-pr-branch') || cmd.includes('git checkout -b my-pr-branch') },
+      { desc: 'Make a change, stage, and commit: create a file, <code>git add</code>, <code>git commit</code>', validate: (cmd, git) => git.HEAD === 'my-pr-branch' && git.branches['my-pr-branch'] >= 0 && git.branches['my-pr-branch'] !== git.branches['main'] },
+      { desc: 'Push the branch: <code>git push -u origin my-pr-branch</code>', validate: (cmd) => cmd.includes('git push') && cmd.includes('my-pr-branch') },
+      { desc: 'Type <code>help pr</code> to see a PR workflow summary', validate: (cmd) => cmd.trim() === 'help pr' },
+    ],
+    hints: [
+      'Use <code>git switch -c my-pr-branch</code> to create and switch to the branch.',
+      'Create any file, stage it with <code>git add</code>, then commit with <code>git commit -m "..."</code>.',
+      'Use <code>git push -u origin my-pr-branch</code> to push. The -u flag sets the upstream tracking.',
+      'Type <code>help pr</code> to see the complete PR workflow.',
+    ],
+    quiz: {
+      question: 'What is the main purpose of a Pull Request?',
+      options: [
+        'To download code from a remote repository',
+        'To enable code review before changes reach the main branch',
+        'To automatically fix merge conflicts',
+        'To create a backup of your repository'
+      ],
+      answer: 1
+    }
+  },
+  // ── Lesson 13: Merge Conflicts ──
+  {
+    title: 'Merge Conflicts',
+    text: `<p>A <strong>merge conflict</strong> happens when two branches modify the <em>same part</em> of the same file differently. Git can't decide which version to keep, so it asks you to resolve it.</p>
+<p>When a conflict occurs, Git writes <strong>conflict markers</strong> into the file:</p>
+<pre style="background:var(--bg3);padding:10px;border-radius:6px;font-family:var(--mono);font-size:12px;margin:8px 0;"><<<<<<< HEAD
+your changes
+=======
+their changes
+>>>>>>> branch-name</pre>
+<p>To resolve a conflict:</p>
+<ol>
+<li>Open the conflicted file and choose the correct content</li>
+<li>Remove all conflict markers (<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>)</li>
+<li>Stage the resolved file: <code>git add file</code></li>
+<li>Complete the merge: <code>git commit -m "message"</code></li>
+</ol>
+<p>This lesson has been auto-set up with two branches that conflict. Let's resolve it!</p>`,
+    tasks: [
+      { desc: 'Merge the conflict branch: <code>git merge conflict-branch</code>', validate: (cmd, git) => cmd.includes('git merge conflict-branch') || git.conflicting === true },
+      { desc: 'View the conflict: <code>Get-Content shared.txt</code> (or <code>cat shared.txt</code>)', validate: (cmd) => (cmd.includes('cat') || cmd.toLowerCase().includes('get-content')) && cmd.includes('shared.txt') },
+      { desc: 'Resolve by editing: <code>Set-Content shared.txt -Value "Resolved content"</code>', validate: (cmd, git, fs) => { const c = fs.readFile('shared.txt'); return c && !c.includes('<<<<<<<') && !c.includes('>>>>>>>') && c.trim().length > 0; } },
+      { desc: 'Stage the resolution: <code>git add shared.txt</code>', validate: (cmd) => cmd.includes('git add') && cmd.includes('shared.txt') },
+      { desc: 'Complete the merge: <code>git commit -m "Resolve merge conflict"</code>', validate: (cmd, git) => !git.conflicting && git.commits.some(c => c.parent2 !== null && c.parent2 !== undefined) },
+    ],
+    hints: [
+      'Type <code>git merge conflict-branch</code> to trigger the conflict.',
+      'Use <code>Get-Content shared.txt</code> or <code>cat shared.txt</code> to see the conflict markers.',
+      'Use <code>Set-Content shared.txt -Value "Resolved content"</code> to replace the conflicted content.',
+      'After resolving, <code>git add shared.txt</code> tells Git the conflict is resolved.',
+      'Finally, <code>git commit -m "Resolve merge conflict"</code> completes the merge.',
+    ],
+    quiz: {
+      question: 'What do conflict markers (<<<<<<< , =======, >>>>>>>) indicate?',
+      options: [
+        'The file is corrupted and needs to be deleted',
+        'Git shows where two branches made different changes to the same code',
+        'The merge was successful but needs verification',
+        'The file has been locked by another user'
+      ],
+      answer: 1
+    }
+  },
+];
+
+class LessonEngine {
+  constructor() {
+    this.currentLesson = 0;
+    this.taskProgress = {}; // lessonIndex -> [bool, bool, ...]
+    this.quizAnswered = {}; // lessonIndex -> bool
+    this.completed = new Set();
+  }
+
+  init(savedState) {
+    if (savedState) {
+      this.currentLesson = savedState.currentLesson || 0;
+      this.taskProgress = savedState.taskProgress || {};
+      this.quizAnswered = savedState.quizAnswered || {};
+      this.completed = new Set(savedState.completed || []);
+    }
+  }
+
+  getLesson() {
+    if (this.currentLesson >= LESSONS.length) return null;
+    return LESSONS[this.currentLesson];
+  }
+
+  getTaskStates() {
+    if (!this.taskProgress[this.currentLesson]) {
+      this.taskProgress[this.currentLesson] = new Array(LESSONS[this.currentLesson].tasks.length).fill(false);
+    }
+    return this.taskProgress[this.currentLesson];
+  }
+
+  getCurrentTaskIndex() {
+    const states = this.getTaskStates();
+    const idx = states.findIndex(s => !s);
+    return idx === -1 ? states.length : idx;
+  }
+
+  checkTask(cmd, git, fs) {
+    const lesson = this.getLesson();
+    if (!lesson) return false;
+    const states = this.getTaskStates();
+    const idx = this.getCurrentTaskIndex();
+    if (idx >= lesson.tasks.length) return false;
+    const task = lesson.tasks[idx];
+    if (task.validate(cmd, git, fs)) {
+      states[idx] = true;
+      if (states.every(Boolean)) {
+        this.completed.add(this.currentLesson);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  isLessonComplete() {
+    return this.completed.has(this.currentLesson);
+  }
+
+  allComplete() {
+    return this.completed.size >= LESSONS.length;
+  }
+
+  getProgress() {
+    return { current: this.completed.size, total: LESSONS.length };
+  }
+
+  goNext() {
+    if (this.currentLesson < LESSONS.length) this.currentLesson++;
+  }
+
+  goPrev() {
+    if (this.currentLesson > 0) this.currentLesson--;
+  }
+
+  getState() {
+    return {
+      currentLesson: this.currentLesson,
+      taskProgress: this.taskProgress,
+      quizAnswered: this.quizAnswered,
+      completed: [...this.completed]
+    };
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 7. App — Top-level orchestrator
+// ════════════════════════════════════════════════════════════
+class App {
+  constructor() {
+    this.fs = new VirtualFS();
+    this.git = new GitSimulator(this.fs);
+    this.parser = new CommandParser(this.fs, this.git);
+    this.terminal = new Terminal(this.parser, this.git);
+    this.visualizer = new Visualizer(this.git);
+    this.lessons = new LessonEngine();
+
+    this.loadState();
+    this.terminal.onCommand = (cmd, result) => this.onCommand(cmd, result);
+    this.setupUI();
+    this.ensureLessonPrerequisites(this.lessons.currentLesson);
+    this.renderLesson();
+    this.visualizer.update();
+    this.updateProgress();
+    this.checkAutoTasks();
+
+    // Welcome message
+    this.terminal.printSystem('Welcome to <strong>Learn Git</strong> — an interactive Git tutorial!', 'out-info');
+    this.terminal.printSystem('Type <strong>help</strong> for a list of commands. Follow the lessons on the left.', 'out-info');
+    this.terminal.printSystem('─'.repeat(50), 'out-info');
+  }
+
+  setupUI() {
+    document.getElementById('prevBtn').addEventListener('click', () => this.prevLesson());
+    document.getElementById('nextBtn').addEventListener('click', () => this.nextLesson());
+    document.getElementById('themeToggle').addEventListener('click', () => this.toggleTheme());
+    document.getElementById('resetBtn').addEventListener('click', () => this.resetAll());
+  }
+
+  onCommand(cmd, result) {
+    this.git.updateIgnorePatterns();
+    this.visualizer.update();
+
+    // Check lesson tasks
+    const lesson = this.lessons.getLesson();
+    if (lesson) {
+      const prevIdx = this.lessons.getCurrentTaskIndex();
+      const completed = this.lessons.checkTask(cmd, this.git, this.fs);
+      if (completed) {
+        const newIdx = this.lessons.getCurrentTaskIndex();
+        if (this.lessons.isLessonComplete()) {
+          this.showCelebration(`You've completed: <strong>${lesson.title}</strong>!`);
+        } else if (newIdx > prevIdx) {
+          this.terminal.printSystem('\u2713 Task completed!', 'out-success');
+        }
+        this.renderLesson();
+        this.updateProgress();
+        this.checkAutoTasks();
+      }
+    }
+    this.saveState();
+  }
+
+  goToLesson(index) {
+    this.lessons.currentLesson = index;
+    this.ensureLessonPrerequisites(index);
+    this.renderLesson();
+    this.updateProgress();
+    this.checkAutoTasks();
+    this.saveState();
+    document.querySelector('.sidebar-content').scrollTop = 0;
+  }
+
+  ensureLessonPrerequisites(idx) {
+    if (idx === 7) {
+      // Lesson 8: Branching — needs at least one commit
+      if (this.git.commits.length === 0) {
+        if (!this.git.initialized) this.git.init();
+        this.fs.touch('hello.txt');
+        this.fs.writeFile('hello.txt', 'Hello, Git!\n');
+        this.git.add('hello.txt');
+        this.git.commit('Initial commit');
+        this.fs.touch('README.md');
+        this.fs.writeFile('README.md', 'My Project\n');
+        this.git.add('README.md');
+        this.git.commit('Add README');
+        this.terminal.printSystem('\u2699 Auto-setup: Repository initialized with commits for the branching lesson.', 'out-info');
+        this.visualizer.update();
+      }
+    }
+    if (idx === 12) {
+      // Lesson 13: Merge Conflicts — set up diverging branches
+      if (!this.git.branches['conflict-branch']) {
+        if (!this.git.initialized) this.git.init();
+        if (this.git.commits.length === 0) {
+          this.fs.touch('initial.txt');
+          this.fs.writeFile('initial.txt', 'initial\n');
+          this.git.add('initial.txt');
+          this.git.commit('Initial commit');
+        }
+        // Ensure on main
+        if (this.git.HEAD !== 'main') this.git.switch('main');
+        this.fs.writeFile('shared.txt', 'Version A\n');
+        this.git.add('shared.txt');
+        this.git.commit('Add shared.txt with Version A');
+        // Create conflict-branch
+        this.git.switchCreate('conflict-branch');
+        this.fs.writeFile('shared.txt', 'Version B\n');
+        this.git.add('shared.txt');
+        this.git.commit('Change shared.txt to Version B');
+        // Switch back to main and change shared.txt
+        this.git.switch('main');
+        this.fs.writeFile('shared.txt', 'Version C\n');
+        this.git.add('shared.txt');
+        this.git.commit('Change shared.txt to Version C');
+        this.terminal.printSystem('\u2699 Auto-setup: Created diverging branches with conflicting changes to shared.txt.', 'out-info');
+        this.visualizer.update();
+      }
+    }
+  }
+
+  checkAutoTasks() {
+    const lesson = this.lessons.getLesson();
+    if (!lesson) return;
+    const states = this.lessons.getTaskStates();
+    const idx = this.lessons.getCurrentTaskIndex();
+    if (idx >= lesson.tasks.length) return;
+    const task = lesson.tasks[idx];
+    if (task.auto && task.validate(null, this.git, this.fs)) {
+      states[idx] = true;
+      if (states.every(Boolean)) {
+        this.lessons.completed.add(this.lessons.currentLesson);
+      }
+      this.renderLesson();
+      this.updateProgress();
+      this.saveState();
+    }
+  }
+
+  renderLesson() {
+    const panel = document.getElementById('lessonPanel');
+    const lesson = this.lessons.getLesson();
+
+    if (!lesson) {
+      // Sandbox mode — check for incomplete lessons
+      const incompleteIndices = [];
+      for (let i = 0; i < LESSONS.length; i++) {
+        if (!this.lessons.completed.has(i)) incompleteIndices.push(i);
+      }
+
+      if (incompleteIndices.length === 0) {
+        panel.innerHTML = `
+          <div class="sandbox-banner" style="border-color: var(--green);">
+            <h2 style="color: var(--green);">All Lessons Complete!</h2>
+            <p>Congratulations! You've completed all ${LESSONS.length} lessons. Experiment freely!</p>
+          </div>
+          <div class="lesson-text">
+            <p>Try these challenges:</p>
+            <ul>
+              <li>Create multiple branches and merge them</li>
+              <li>Build a commit history with several files</li>
+              <li>Practice resolving merge conflicts</li>
+            </ul>
+            <p>Type <code>help</code> for available commands.</p>
+          </div>`;
+      } else {
+        const links = incompleteIndices.map(i =>
+          `<a href="#" onclick="app.goToLesson(${i}); return false;">${LESSONS[i].title}</a>`
+        ).join(', ');
+        panel.innerHTML = `
+          <div class="sandbox-banner">
+            <h2>Sandbox Mode</h2>
+            <p>You can experiment freely, or go back to finish incomplete lessons:</p>
+            <div class="sandbox-links" style="margin-top: 8px;">${links}</div>
+          </div>
+          <div class="lesson-text">
+            <p>Type <code>help</code> for available commands.</p>
+          </div>`;
+      }
+      document.getElementById('nextBtn').disabled = true;
+      return;
+    }
+
+    // Ensure prerequisites for current lesson
+    this.ensureLessonPrerequisites(this.lessons.currentLesson);
+
+    const taskStates = this.lessons.getTaskStates();
+    const currentTaskIdx = this.lessons.getCurrentTaskIndex();
+    const hints = lesson.hints || [];
+
+    let html = `<div class="lesson-title">${lesson.title}</div>`;
+    html += `<div class="lesson-text">${lesson.text}</div>`;
+
+    // Tasks
+    lesson.tasks.forEach((task, i) => {
+      const done = taskStates[i];
+      const isCurrent = i === currentTaskIdx && !done;
+      html += `<div class="task-box ${done ? 'completed' : ''} ${isCurrent ? 'current' : ''}">
+        <div class="task-label">Task ${i + 1}</div>
+        <div class="task-desc">${task.desc}</div>
+      </div>`;
+    });
+
+    // Hints
+    if (hints.length > 0 && currentTaskIdx < lesson.tasks.length) {
+      html += `<button class="hint-btn" onclick="app.toggleHint()">Need a hint?</button>`;
+      html += `<div class="hint-text" id="hintText">${hints[Math.min(currentTaskIdx, hints.length - 1)]}</div>`;
+    }
+
+    // Quiz
+    if (lesson.quiz && this.lessons.isLessonComplete()) {
+      const q = lesson.quiz;
+      const answered = this.lessons.quizAnswered[this.lessons.currentLesson];
+      html += `<div class="quiz-box">
+        <div class="quiz-q">${q.question}</div>
+        ${q.options.map((opt, i) => `
+          <label id="quizOpt${i}" ${answered ? (i === q.answer ? 'class="correct"' : '') : ''}>
+            <input type="radio" name="quiz" value="${i}" ${answered ? 'disabled' : ''} onchange="app.answerQuiz(${i})">
+            ${opt}
+          </label>
+        `).join('')}
+      </div>`;
+    }
+
+    panel.innerHTML = html;
+
+    // Update nav buttons
+    document.getElementById('prevBtn').disabled = this.lessons.currentLesson === 0;
+    document.getElementById('nextBtn').disabled = false;
+  }
+
+  toggleHint() {
+    const el = document.getElementById('hintText');
+    if (el) el.classList.toggle('show');
+  }
+
+  answerQuiz(idx) {
+    const lesson = this.lessons.getLesson();
+    if (!lesson || !lesson.quiz) return;
+    this.lessons.quizAnswered[this.lessons.currentLesson] = true;
+    const correct = lesson.quiz.answer;
+    const el = document.getElementById(`quizOpt${idx}`);
+    if (idx === correct) {
+      el.className = 'correct';
+    } else {
+      el.className = 'wrong';
+      document.getElementById(`quizOpt${correct}`).className = 'correct';
+    }
+    // Disable all radios
+    document.querySelectorAll('.quiz-box input').forEach(r => r.disabled = true);
+    this.saveState();
+  }
+
+  nextLesson() {
+    this.lessons.goNext();
+    this.ensureLessonPrerequisites(this.lessons.currentLesson);
+    this.renderLesson();
+    this.visualizer.update();
+    this.updateProgress();
+    this.checkAutoTasks();
+    this.saveState();
+    document.querySelector('.sidebar-content').scrollTop = 0;
+  }
+
+  prevLesson() {
+    this.lessons.goPrev();
+    this.ensureLessonPrerequisites(this.lessons.currentLesson);
+    this.renderLesson();
+    this.visualizer.update();
+    this.updateProgress();
+    this.checkAutoTasks();
+    this.saveState();
+    document.querySelector('.sidebar-content').scrollTop = 0;
+  }
+
+  updateProgress() {
+    const { current, total } = this.lessons.getProgress();
+    const pct = Math.round((current / total) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    const incomplete = total - current;
+    if (incomplete > 0 && this.lessons.currentLesson >= LESSONS.length) {
+      document.getElementById('progressText').textContent = `${current} / ${total} \u2014 ${incomplete} lesson${incomplete > 1 ? 's' : ''} incomplete`;
+    } else {
+      document.getElementById('progressText').textContent = `${current} / ${total}`;
+    }
+  }
+
+  showCelebration(msg) {
+    const el = document.getElementById('celebration');
+    document.getElementById('celebrationMsg').innerHTML = msg;
+    el.style.display = 'block';
+  }
+
+  dismissCelebration() {
+    document.getElementById('celebration').style.display = 'none';
+    this.terminal.input.focus();
+  }
+
+  toggleTheme() {
+    const html = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    if (html.dataset.theme === 'dark') {
+      html.dataset.theme = 'light';
+      btn.textContent = 'Dark';
+    } else {
+      html.dataset.theme = 'dark';
+      btn.textContent = 'Light';
+    }
+    localStorage.setItem('gitlearn_theme', html.dataset.theme);
+  }
+
+  resetAll() {
+    if (!confirm('Reset all progress? This cannot be undone.')) return;
+    localStorage.removeItem('gitlearn_state');
+    this.fs.reset();
+    this.git.reset();
+    this.lessons = new LessonEngine();
+    this.terminal.clear();
+    this.renderLesson();
+    this.visualizer.update();
+    this.updateProgress();
+    this.terminal.printSystem('All progress has been reset. Welcome back!', 'out-info');
+  }
+
+  saveState() {
+    const state = {
+      fs: this.fs.files,
+      git: {
+        initialized: this.git.initialized,
+        config: this.git.config,
+        staging: this.git.staging,
+        commits: this.git.commits,
+        branches: this.git.branches,
+        HEAD: this.git.HEAD,
+        remotes: this.git.remotes,
+        remoteBranches: this.git.remoteBranches,
+        trackedFiles: this.git.trackedFiles,
+        ignoredPatterns: this.git.ignoredPatterns,
+        hashCounter: this.git.hashCounter,
+        conflicting: this.git.conflicting,
+        conflictFiles: this.git.conflictFiles,
+        mergeBranchName: this.git.mergeBranchName,
+        mergeTheirIdx: this.git.mergeTheirIdx,
+      },
+      lessons: this.lessons.getState(),
+    };
+    try { localStorage.setItem('gitlearn_state', JSON.stringify(state)); } catch(e) {}
+  }
+
+  loadState() {
+    try {
+      const saved = localStorage.getItem('gitlearn_state');
+      if (!saved) return;
+      const state = JSON.parse(saved);
+      if (state.fs) this.fs.files = state.fs;
+      if (state.git) {
+        Object.assign(this.git, state.git);
+      }
+      if (state.lessons) this.lessons.init(state.lessons);
+    } catch(e) { console.warn('Could not load saved state:', e); }
+
+    // Load theme
+    const theme = localStorage.getItem('gitlearn_theme');
+    if (theme) {
+      document.documentElement.dataset.theme = theme;
+      document.getElementById('themeToggle').textContent = theme === 'dark' ? 'Light' : 'Dark';
+    }
+  }
+}
+
+// ── Start ──
+const app = new App();
+</script>
+</body>
+</html>
